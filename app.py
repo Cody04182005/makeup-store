@@ -1,3 +1,4 @@
+import csv
 import re
 import sqlite3
 NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 '\-.&]*$")
@@ -174,6 +175,19 @@ class MakeupWorld:
       return
     print(f"Products sorted by {sort_by} ({'descending' if descending else 'ascending'})")
     self.print_rows(rows)
+  def export_to_csv(self,filename="products.csv"):
+    rows=self.conn.execute(
+      "SELECT name, price, company, use, quantity FROM products ORDER BY id").fetchall()
+    try:
+      with open(filename,"w",newline="",encoding="UTF-8") as f:
+        writer=csv.writer(f)
+        writer.writerow(["Product","Price","Company","Use","Quantity"])
+        writer.writerows(rows)
+    except OSError as e:
+      print(f"Error exporting:{e}")
+      return 0
+    print(f"Exported {len(rows)} products to {filename}")
+    return len(rows)
   def import_from_text(self,filename):
     try:
       with open(filename,"r",encoding="UTF-8") as f:
@@ -213,7 +227,9 @@ if __name__ == "__main__":
     print("6.List all products")
     print("7.Exit")
     print("8.List products sorted")
-    choice=input("Enter your choice(1-8): ")
+    print("9.Export products to CSV")
+    print("10.Import from text file")
+    choice=input("Enter your choice(1-10): ")
     if choice == '1':
       obj.add_product()
     elif choice == '2':
@@ -245,5 +261,11 @@ if __name__ == "__main__":
       sort_by=input("Sort by (name/price/quantity): ").strip().lower()
       order=input("Order (asc/desc): ").strip().lower()
       obj.list_products_sorted(sort_by, order == "desc")
+    elif choice == "9":
+      filename=input("CSV file name (press Enter for products.csv): ").strip() or "products.csv"
+      obj.export_to_csv(filename)
+    elif choice == "10":
+      filename=input("Enter text file to import: ").strip()
+      obj.import_from_text(filename)
     else:
       print("Invalid input!Try again")

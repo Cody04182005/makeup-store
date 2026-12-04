@@ -1,3 +1,4 @@
+import csv
 import pytest
 import sys, os
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -279,3 +280,39 @@ def test_list_products_sorted_empty(makeup_obj, capsys):
     makeup_obj.list_products_sorted("name")
 
     assert "No products found" in capsys.readouterr().out
+
+
+def test_export_to_csv_writes_header_and_rows(makeup_obj, tmp_path, capsys):
+    add_row(makeup_obj, "L'Oreal Gloss", 9.99, 12)
+    add_row(makeup_obj, "Blush", 30, 0)
+    out_file = tmp_path / "out.csv"
+
+    count = makeup_obj.export_to_csv(str(out_file))
+
+    assert count == 2
+    assert "Exported 2 products" in capsys.readouterr().out
+    with open(out_file, newline="", encoding="UTF-8") as f:
+        rows = list(csv.reader(f))
+    assert rows[0] == ["Product", "Price", "Company", "Use", "Quantity"]
+    assert rows[1] == ["L'Oreal Gloss", "9.99", "Brand", "Use", "12"]
+    assert rows[2] == ["Blush", "30.0", "Brand", "Use", "0"]
+
+
+def test_export_to_csv_empty_database_writes_header_only(makeup_obj, tmp_path):
+    out_file = tmp_path / "empty.csv"
+
+    count = makeup_obj.export_to_csv(str(out_file))
+
+    assert count == 0
+    with open(out_file, newline="", encoding="UTF-8") as f:
+        rows = list(csv.reader(f))
+    assert rows == [["Product", "Price", "Company", "Use", "Quantity"]]
+
+
+def test_export_to_csv_reports_unwritable_path(makeup_obj, tmp_path, capsys):
+    bad_path = tmp_path / "missing_folder" / "out.csv"
+
+    count = makeup_obj.export_to_csv(str(bad_path))
+
+    assert count == 0
+    assert "Error exporting" in capsys.readouterr().out

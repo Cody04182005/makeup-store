@@ -9,22 +9,17 @@ from app import MakeupWorld
 @pytest.fixture
 def makeup_obj(tmp_path):
     test_file = tmp_path / "record.txt"
-    return MakeupWorld(filename=str(test_file))
+    return MakeupWorld(filename=str(test_file), db_name=str(tmp_path / "test.db"))
 
 def test_add_product(makeup_obj, monkeypatch):
-    # Arrange: mock user input for add_product
     inputs = iter(["Lipstick", "1200", "Maybelline", "Makeup"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
-    # Act
     makeup_obj.add_product()
 
-    # Assert file content
-    with open(makeup_obj.filename, "r", encoding="UTF-8") as f:
-        content = f.read()
-    assert "Lipstick" in content
-    assert "Maybelline" in content
-    assert "1200" in content
+    row = makeup_obj.conn.execute(
+        "SELECT name, price, company, use FROM products").fetchone()
+    assert row == ("Lipstick", 1200.0, "Maybelline", "Makeup")
 
 def test_search_product(makeup_obj, monkeypatch, capsys):
     # Arrange: write a product directly

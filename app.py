@@ -46,13 +46,12 @@ class MakeupWorld:
         print("Invalid input!Use should only contains alphabets")
 
     try:
-      with open(self.filename,"a",encoding="UTF-8") as f:
-        f.write(f"Product:{product}\n")
-        f.write(f"Price:{price}\n")
-        f.write(f"Company:{company}\n")
-        f.write(f"Use:{use}\n")
-        f.write("---------------------------\n")
-    except Exception as e:
+      self.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        (product, float(price), company, use))
+      self.conn.commit()
+      print("Product added")
+    except sqlite3.Error as e:
       print(f"Error saving:{e}")
   def search_product(self,field):
     try:

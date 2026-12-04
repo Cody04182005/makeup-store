@@ -1,5 +1,21 @@
 import re
 import sqlite3
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 '\-.&]*$")
+PRICE_PATTERN = re.compile(r"^\d+(\.\d{1,2})?$")
+
+def is_valid_name(value):
+  return bool(NAME_PATTERN.match(value))
+
+def is_valid_price(value):
+  return bool(PRICE_PATTERN.match(value))
+
+def ask_valid(prompt, validator, error_message):
+  while True:
+    value=input(prompt).strip()
+    if validator(value):
+      return value
+    print(error_message)
+
 class MakeupWorld:
   def __init__(self,filename="record.txt",db_name="makeup.db"):
     self.filename=filename
@@ -20,30 +36,11 @@ class MakeupWorld:
 
   def add_product(self):
     print("Welcome to MakeupStore")
-    while True:
-      product=input("Enter product name: ").strip()
-      if product.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Product should only contains alphabets")
-    while True:
-      price=input("Enter product price: ").strip()
-      if price.isdigit():
-        break
-      else:
-        print("Invalid input!Price should only contains numbers")
-    while True:
-      company=input("Enter product company: ").strip()
-      if company.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Company should only contain alphabets")
-    while True:
-      use=input("Enter use of product: ").strip()
-      if use.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Use should only contains alphabets")
+    name_error="Invalid input!Use letters, numbers, spaces, apostrophes, hyphens, periods or &"
+    product=ask_valid("Enter product name: ",is_valid_name,name_error)
+    price=ask_valid("Enter product price: ",is_valid_price,"Invalid input!Price should be a number like 1200 or 9.99")
+    company=ask_valid("Enter product company: ",is_valid_name,name_error)
+    use=ask_valid("Enter use of product: ",is_valid_name,name_error)
 
     try:
       self.conn.execute(

@@ -113,3 +113,25 @@ def test_import_from_text(makeup_obj, tmp_path):
     names = [r[0] for r in makeup_obj.conn.execute(
         "SELECT name FROM products ORDER BY id")]
     assert names == ["Lipstick", "Foundation"]
+
+
+def test_add_product_decimal_price_and_apostrophe(makeup_obj, monkeypatch):
+    inputs = iter(["Lip Gloss 2", "9.99", "L'Oreal", "Shine"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    makeup_obj.add_product()
+
+    row = makeup_obj.conn.execute(
+        "SELECT name, price, company, use FROM products").fetchone()
+    assert row == ("Lip Gloss 2", 9.99, "L'Oreal", "Shine")
+
+
+def test_add_product_retries_bad_price(makeup_obj, monkeypatch, capsys):
+    inputs = iter(["Gloss", "abc", "9.99", "Maybelline", "Shine"])
+    monkeypatch.setattr("builtins.input", lambda _: next(inputs))
+
+    makeup_obj.add_product()
+
+    assert "Invalid input" in capsys.readouterr().out
+    row = makeup_obj.conn.execute("SELECT price FROM products").fetchone()
+    assert row == (9.99,)

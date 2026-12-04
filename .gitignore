@@ -22,3 +22,6 @@ test_record.txt
 test_record backup.txt
 *.db
 _pycache_/
+
+# Ignore exported CSV files
+products.csv

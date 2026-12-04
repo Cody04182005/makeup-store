@@ -22,18 +22,15 @@ def test_add_product(makeup_obj, monkeypatch):
     assert row == ("Lipstick", 1200.0, "Maybelline", "Makeup")
 
 def test_search_product(makeup_obj, monkeypatch, capsys):
-    # Arrange: write a product directly
-    with open(makeup_obj.filename, "w", encoding="UTF-8") as f:
-        f.write("Product:Lipstick\nPrice:1200\nCompany:Maybelline\nUse:Makeup\n---------------------------\n")
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Lipstick", 1200, "Maybelline", "Makeup"))
+    makeup_obj.conn.commit()
 
-    # Mock input for search
-    monkeypatch.setattr("builtins.input", lambda _: "Lipstick")
-
-    # Act
+    monkeypatch.setattr("builtins.input", lambda _: "lipstick")
     makeup_obj.search_product("Product")
     captured = capsys.readouterr()
 
-    # Assert output
     assert "Lipstick" in captured.out
     assert "Maybelline" in captured.out
 

@@ -54,33 +54,20 @@ class MakeupWorld:
     except sqlite3.Error as e:
       print(f"Error saving:{e}")
   def search_product(self,field):
-    try:
-      with open(self.filename,"r",encoding="UTF-8") as f:
-        lines=f.readlines()
-    except FileNotFoundError:
-      print("No file found")
-      return
+    column = "name" if field == "Product" else "company"
     value=input(f"Enter the {field.lower()} to search product: ").strip()
-    pattern = rf"(?i)^{re.escape(field)}:\s*{re.escape(value)}$"
-    block=[]
-    found=False
-    for line in lines:
-      if line.strip()== "---------------------------":
-        if any(re.match(pattern, l.strip(), re.IGNORECASE) for l in block):
-          print("\n".join(block))
-          print("---------------------------")
-          found=True
-        block=[]
-      else:
-        block.append(line.strip())
-    if block:
-      if any(re.match(pattern, l.strip(), re.IGNORECASE) for l in block):
-        print("\n".join(block))
-        print("---------------------------")
-        found=True
-      block=[]
-    if not found:
+    rows=self.conn.execute(
+      f"SELECT name, price, company, use FROM products WHERE {column} = ? COLLATE NOCASE",
+      (value,)).fetchall()
+    if not rows:
       print(f"No product found with that {field.lower()} name")
+      return
+    for name,price,company,use in rows:
+      print(f"Product:{name}")
+      print(f"Price:{price}")
+      print(f"Company:{company}")
+      print(f"Use:{use}")
+      print("---------------------------")
   def delete_product(self,field):
     try:
       with open(self.filename,"r",encoding="UTF-8") as f:

@@ -152,6 +152,8 @@ class MakeupWorld:
     if not rows:
       print("No products found")
       return
+    self.print_rows(rows)
+  def print_rows(self,rows):
     for num,(name,price,company,use,quantity) in enumerate(rows,1):
       print(f"\nProduct {num}:")
       print(f"Product:{name}")
@@ -159,6 +161,19 @@ class MakeupWorld:
       print(f"Company:{company}")
       print(f"Use:{use}")
       print(f"Quantity:{quantity}")
+  def list_products_sorted(self,sort_by="name",descending=False):
+    columns={"name":"name COLLATE NOCASE","price":"price","quantity":"quantity"}
+    if sort_by not in columns:
+      print("Invalid sort option!Choose name, price or quantity")
+      return
+    direction="DESC" if descending else "ASC"
+    rows=self.conn.execute(
+      f"SELECT name, price, company, use, quantity FROM products ORDER BY {columns[sort_by]} {direction}, id").fetchall()
+    if not rows:
+      print("No products found")
+      return
+    print(f"Products sorted by {sort_by} ({'descending' if descending else 'ascending'})")
+    self.print_rows(rows)
   def import_from_text(self,filename):
     try:
       with open(filename,"r",encoding="UTF-8") as f:
@@ -197,7 +212,8 @@ if __name__ == "__main__":
     print("5.List all product names")
     print("6.List all products")
     print("7.Exit")
-    choice=input("Enter your choice(1-7): ")
+    print("8.List products sorted")
+    choice=input("Enter your choice(1-8): ")
     if choice == '1':
       obj.add_product()
     elif choice == '2':
@@ -225,5 +241,9 @@ if __name__ == "__main__":
     elif choice == "7":
       print("Exiting Makeup world. Goodbye!")
       break
+    elif choice == "8":
+      sort_by=input("Sort by (name/price/quantity): ").strip().lower()
+      order=input("Order (asc/desc): ").strip().lower()
+      obj.list_products_sorted(sort_by, order == "desc")
     else:
       print("Invalid input!Try again")

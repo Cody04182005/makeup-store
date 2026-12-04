@@ -225,3 +225,57 @@ def test_existing_database_gets_quantity_column(tmp_path):
 
     row = world.conn.execute("SELECT name, quantity FROM products").fetchone()
     assert row == ("Lipstick", 0)
+
+
+def add_row(world, name, price, quantity):
+    world.conn.execute(
+        "INSERT INTO products (name, price, company, use, quantity) VALUES (?, ?, ?, ?, ?)",
+        (name, price, "Brand", "Use", quantity))
+    world.conn.commit()
+
+
+def test_list_products_sorted_by_price(makeup_obj, capsys):
+    add_row(makeup_obj, "Blush", 30, 1)
+    add_row(makeup_obj, "Gloss", 10, 2)
+    add_row(makeup_obj, "Powder", 20, 3)
+
+    makeup_obj.list_products_sorted("price")
+    out = capsys.readouterr().out
+
+    assert out.index("Gloss") < out.index("Powder") < out.index("Blush")
+
+
+def test_list_products_sorted_by_name_ignores_case(makeup_obj, capsys):
+    add_row(makeup_obj, "powder", 20, 1)
+    add_row(makeup_obj, "Blush", 30, 1)
+    add_row(makeup_obj, "Gloss", 10, 1)
+
+    makeup_obj.list_products_sorted("name")
+    out = capsys.readouterr().out
+
+    assert out.index("Blush") < out.index("Gloss") < out.index("powder")
+
+
+def test_list_products_sorted_descending_by_quantity(makeup_obj, capsys):
+    add_row(makeup_obj, "Blush", 30, 5)
+    add_row(makeup_obj, "Gloss", 10, 50)
+    add_row(makeup_obj, "Powder", 20, 15)
+
+    makeup_obj.list_products_sorted("quantity", descending=True)
+    out = capsys.readouterr().out
+
+    assert out.index("Gloss") < out.index("Powder") < out.index("Blush")
+
+
+def test_list_products_sorted_rejects_unknown_option(makeup_obj, capsys):
+    add_row(makeup_obj, "Blush", 30, 5)
+
+    makeup_obj.list_products_sorted("color")
+
+    assert "Invalid sort option" in capsys.readouterr().out
+
+
+def test_list_products_sorted_empty(makeup_obj, capsys):
+    makeup_obj.list_products_sorted("name")
+
+    assert "No products found" in capsys.readouterr().out

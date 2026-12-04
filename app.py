@@ -69,39 +69,31 @@ class MakeupWorld:
       print(f"Use:{use}")
       print("---------------------------")
   def delete_product(self,field):
-    try:
-      with open(self.filename,"r",encoding="UTF-8") as f:
-        lines=f.readlines()
-    except FileNotFoundError:
-      print("No filefound")
-      return
+    column = "name" if field == "Product" else "company"
     value=input(f"Enter the {field.lower()} to delete product: ").strip()
-    block,new_lines=[],[]
-    pattern = rf"(?i)^{re.escape(field)}:\s*{re.escape(value)}$"
-    found_any=False
-    for line in lines:
-      if line.strip()=="---------------------------":
-        if any(re.match(pattern, l.strip(), re.IGNORECASE) for l in block):
-          print("\n Matched Task Record:")
-          print("\n".join(block))
-          print("---------------------------")
-          confirm=input("Do you want to delete this(yes/no): ").lower()
-          if confirm == "yes":
-            self.create_backup()
-            found_any=True
-          else:
-            new_lines.extend(block+["---------------------------\n"])
-        else:
-          new_lines.extend(block+["---------------------------\n"])
-        block=[]
-      else:
-        block.append(line)
-    if found_any:
-      with open(self.filename,"w",encoding="UTF-8") as f:
-        f.writelines(new_lines)
+    rows=self.conn.execute(
+      f"SELECT id, name, price, company, use FROM products WHERE {column} = ? COLLATE NOCASE",
+      (value,)).fetchall()
+    if not rows:
+      print(f"No product found with that {field.lower()} name")
+      return
+    deleted=False
+    for pid,name,price,company,use in rows:
+      print("\n Matched Product Record:")
+      print(f"Product:{name}")
+      print(f"Price:{price}")
+      print(f"Company:{company}")
+      print(f"Use:{use}")
+      print("---------------------------")
+      confirm=input("Do you want to delete this(yes/no): ").strip().lower()
+      if confirm == "yes":
+        self.conn.execute("DELETE FROM products WHERE id = ?", (pid,))
+        self.conn.commit()
+        deleted=True
+    if deleted:
       print("Selected product deleted")
     else:
-      print(f"No product found with that {field.lower()} name")
+      print("No products were deleted")
   def edit_product(self,field):
     try:
       with open(self.filename,"r",encoding="UTF-8") as f:

@@ -35,25 +35,23 @@ def test_search_product(makeup_obj, monkeypatch, capsys):
     assert "Maybelline" in captured.out
 
 def test_delete_product(makeup_obj, monkeypatch, capsys):
-    # Arrange
-    with open(makeup_obj.filename, "w", encoding="UTF-8") as f:
-        f.write("Product:Lipstick\nPrice:1200\nCompany:Maybelline\nUse:Makeup\n---------------------------\n")
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Lipstick", 1200, "Maybelline", "Makeup"))
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Foundation", 2500, "Loreal", "Makeup"))
+    makeup_obj.conn.commit()
 
-    # Mock inputs → first search value, then confirmation "yes"
     inputs = iter(["Lipstick", "yes"])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
-    # Act
     makeup_obj.delete_product("Product")
     captured = capsys.readouterr()
 
-    # Assert
     assert "Selected product deleted" in captured.out
-
-    # File should be empty after delete
-    with open(makeup_obj.filename, "r", encoding="UTF-8") as f:
-        content = f.read()
-    assert "Lipstick" not in content
+    names = [r[0] for r in makeup_obj.conn.execute("SELECT name FROM products")]
+    assert names == ["Foundation"]
 
 def test_edit_product(makeup_obj, monkeypatch, capsys):
     # Arrange: write original record

@@ -20,3 +20,5 @@ Thumbs.db
 #Ignore test files
 test_record.txt
 test_record backup.txt
+*.db
+_pycache_/

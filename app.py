@@ -1,5 +1,23 @@
 import re
 import sqlite3
+NAME_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9 '\-.&]*$")
+PRICE_PATTERN = re.compile(r"^\d+(\.\d{1,2})?$")
+NAME_ERROR = "Invalid input!Use letters, numbers, spaces, apostrophes, hyphens, periods or &"
+PRICE_ERROR = "Invalid input!Price should be a number like 1200 or 9.99"
+
+def is_valid_name(value):
+  return bool(NAME_PATTERN.match(value))
+
+def is_valid_price(value):
+  return bool(PRICE_PATTERN.match(value))
+
+def ask_valid(prompt, validator, error_message):
+  while True:
+    value=input(prompt).strip()
+    if validator(value):
+      return value
+    print(error_message)
+
 class MakeupWorld:
   def __init__(self,filename="record.txt",db_name="makeup.db"):
     self.filename=filename
@@ -20,30 +38,10 @@ class MakeupWorld:
 
   def add_product(self):
     print("Welcome to MakeupStore")
-    while True:
-      product=input("Enter product name: ").strip()
-      if product.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Product should only contains alphabets")
-    while True:
-      price=input("Enter product price: ").strip()
-      if price.isdigit():
-        break
-      else:
-        print("Invalid input!Price should only contains numbers")
-    while True:
-      company=input("Enter product company: ").strip()
-      if company.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Company should only contain alphabets")
-    while True:
-      use=input("Enter use of product: ").strip()
-      if use.replace(" ","").isalpha():
-        break
-      else:
-        print("Invalid input!Use should only contains alphabets")
+    product=ask_valid("Enter product name: ",is_valid_name,NAME_ERROR)
+    price=ask_valid("Enter product price: ",is_valid_price,PRICE_ERROR)
+    company=ask_valid("Enter product company: ",is_valid_name,NAME_ERROR)
+    use=ask_valid("Enter use of product: ",is_valid_name,NAME_ERROR)
 
     try:
       self.conn.execute(
@@ -113,30 +111,10 @@ class MakeupWorld:
       print("---------------------------")
       confirm=input("Are you sure you want to edit this product(yes/no): ").strip().lower()
       if confirm == "yes":
-        while True:
-          new_name=input("Enter product name: ").strip()
-          if new_name.replace(" ","").isalpha():
-            break
-          else:
-            print("Invalid input!Product should only contains alphabets")
-        while True:
-          new_price=input("Enter product price: ").strip()
-          if new_price.isdigit():
-            break
-          else:
-            print("Invalid input!Price should only contains numbers")
-        while True:
-          new_company=input("Enter product company: ").strip()
-          if new_company.replace(" ","").isalpha():
-            break
-          else:
-            print("Invalid input!Company should only contain alphabets")
-        while True:
-          new_use=input("Enter use of product: ").strip()
-          if new_use.replace(" ","").isalpha():
-            break
-          else:
-            print("Invalid input!Use should only contains alphabets")
+        new_name=ask_valid("Enter product name: ",is_valid_name,NAME_ERROR)
+        new_price=ask_valid("Enter product price: ",is_valid_price,PRICE_ERROR)
+        new_company=ask_valid("Enter product company: ",is_valid_name,NAME_ERROR)
+        new_use=ask_valid("Enter use of product: ",is_valid_name,NAME_ERROR)
         self.conn.execute(
           "UPDATE products SET name=?, price=?, company=?, use=? WHERE id=?",
           (new_name, float(new_price), new_company, new_use, pid))

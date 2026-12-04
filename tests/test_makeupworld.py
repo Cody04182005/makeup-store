@@ -54,35 +54,28 @@ def test_delete_product(makeup_obj, monkeypatch, capsys):
     assert names == ["Foundation"]
 
 def test_edit_product(makeup_obj, monkeypatch, capsys):
-    # Arrange: write original record
-    with open(makeup_obj.filename, "w", encoding="UTF-8") as f:
-        f.write("Product:Foundation\nPrice:2500\nCompany:Loreal\nUse:Makeup\n---------------------------\n")
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Foundation", 2500, "Loreal", "Makeup"))
+    makeup_obj.conn.commit()
 
-    # Mock inputs: search value + confirmation + new details
     inputs = iter([
         "Foundation",   # search value
         "yes",          # confirm edit
-        "Powder",       # new Product
-        "1800",         # new Price
-        "Maybelline",   # new Company
-        "Makeup"        # new Use
+        "Powder",       # new product name
+        "1800",         # new price
+        "Maybelline",   # new company
+        "Makeup"        # new use
     ])
     monkeypatch.setattr("builtins.input", lambda _: next(inputs))
 
-    # Act
     makeup_obj.edit_product("Product")
     captured = capsys.readouterr()
 
-    # Assert
     assert "Selected product updated successfully" in captured.out
-
-    # File should contain updated product
-    with open(makeup_obj.filename, "r", encoding="UTF-8") as f:
-        content = f.read()
-    assert "Powder" in content
-    assert "1800" in content
-    assert "Maybelline" in content
-    assert "Foundation" not in content
+    rows = makeup_obj.conn.execute(
+        "SELECT name, price, company, use FROM products").fetchall()
+    assert rows == [("Powder", 1800.0, "Maybelline", "Makeup")]
 
 def test_list_product_names(makeup_obj, capsys):
     makeup_obj.conn.execute(
@@ -106,3 +99,17 @@ def test_print_all_products(makeup_obj, capsys):
 
     assert "Lipstick" in captured.out
     assert "Maybelline" in captured.out
+def test_import_from_text(makeup_obj, tmp_path):
+    old_file = tmp_path / "old.txt"
+    old_file.write_text(
+        "Product:Lipstick\nPrice:1200\nCompany:Maybelline\nUse:Makeup\n"
+        "---------------------------\n"
+        "Product:Foundation\nPrice:2500\nCompany:L'Oreal\nUse:Makeup\n",
+        encoding="UTF-8")
+
+    count = makeup_obj.import_from_text(str(old_file))
+
+    assert count == 2
+    names = [r[0] for r in makeup_obj.conn.execute(
+        "SELECT name FROM products ORDER BY id")]
+    assert names == ["Lipstick", "Foundation"]

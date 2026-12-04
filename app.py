@@ -95,69 +95,57 @@ class MakeupWorld:
     else:
       print("No products were deleted")
   def edit_product(self,field):
-    try:
-      with open(self.filename,"r",encoding="UTF-8") as f:
-        lines=f.readlines()
-    except FileNotFoundError:
-      print("No file found")
-      return
+    column = "name" if field == "Product" else "company"
     value=input(f"Enter the {field.lower()} to edit product: ").strip()
-    pattern = rf"(?i)^{re.escape(field)}:\s*{re.escape(value)}$"
-    new_lines,block=[],[]
-    found_any=False
-    for line in lines:
-      if line.strip()=="---------------------------":
-        if any(re.match(pattern, l.strip(), re.IGNORECASE) for l in block):
-          print("\n Matched Product Record:")
-          print("\n".join(block))
-          print("---------------------------")
-          confirm=input("Are you sure you want to edit this product(yes/no): ")
-          if confirm == "yes":
-            self.create_backup()
-            found_any=True
-            while True:
-              product=input("Enter product name: ").strip()
-              if product.replace(" ","").isalpha():
-                break
-              else:
-                print("Invalid input!Product should only contains alphabets")
-            while True:
-              price=input("Enter product price: ").strip()
-              if price.isdigit():
-                break
-              else:
-                print("Invalid input!Price should only contains numbers")
-            while True:
-              company=input("Enter product company: ").strip()
-              if company.replace(" ","").isalpha():
-                break
-              else:
-                print("Invalid input!Company should only contain alphabets")
-            while True:
-              use=input("Enter use of product: ").strip()
-              if use.replace(" ","").isalpha():
-                break
-              else:
-                print("Invalid input!Use should only contains alphabets")
-            
-            new_lines.append(f"Product:{product}\n")
-            new_lines.append(f"Price:{price}\n")
-            new_lines.append(f"Company:{company}\n")
-            new_lines.append(f"Use:{use}\n")
-            new_lines.append("---------------------------\n")
+    rows=self.conn.execute(
+      f"SELECT id, name, price, company, use FROM products WHERE {column} = ? COLLATE NOCASE",
+      (value,)).fetchall()
+    if not rows:
+      print(f"No product found with that {field.lower()} name")
+      return
+    updated=False
+    for pid,name,price,company,use in rows:
+      print("\n Matched Product Record:")
+      print(f"Product:{name}")
+      print(f"Price:{price}")
+      print(f"Company:{company}")
+      print(f"Use:{use}")
+      print("---------------------------")
+      confirm=input("Are you sure you want to edit this product(yes/no): ").strip().lower()
+      if confirm == "yes":
+        while True:
+          new_name=input("Enter product name: ").strip()
+          if new_name.replace(" ","").isalpha():
+            break
           else:
-            new_lines.extend(block+ ["---------------------------\n"])
-        else:
-          new_lines.extend(block+ ["---------------------------\n"])
-        block=[]
-      else:
-        block.append(line)
-    if found_any:
-      with open(self.filename,"w",encoding="UTF-8") as f:
-        f.writelines(new_lines)
+            print("Invalid input!Product should only contains alphabets")
+        while True:
+          new_price=input("Enter product price: ").strip()
+          if new_price.isdigit():
+            break
+          else:
+            print("Invalid input!Price should only contains numbers")
+        while True:
+          new_company=input("Enter product company: ").strip()
+          if new_company.replace(" ","").isalpha():
+            break
+          else:
+            print("Invalid input!Company should only contain alphabets")
+        while True:
+          new_use=input("Enter use of product: ").strip()
+          if new_use.replace(" ","").isalpha():
+            break
+          else:
+            print("Invalid input!Use should only contains alphabets")
+        self.conn.execute(
+          "UPDATE products SET name=?, price=?, company=?, use=? WHERE id=?",
+          (new_name, float(new_price), new_company, new_use, pid))
+        self.conn.commit()
+        updated=True
+    if updated:
       print("Selected product updated successfully.")
     else:
-      print(f"No product found with that {field.lower()} name")
+      print("No products were updated")
   def list_product_names(self):
     rows=self.conn.execute("SELECT name FROM products ORDER BY id").fetchall()
     if rows:
@@ -178,6 +166,33 @@ class MakeupWorld:
       print(f"Price:{price}")
       print(f"Company:{company}")
       print(f"Use:{use}")
+  def import_from_text(self,filename):
+    try:
+      with open(filename,"r",encoding="UTF-8") as f:
+        lines=f.read().splitlines()
+    except FileNotFoundError:
+      print("No file found")
+      return 0
+    records=[]
+    record={}
+    for line in lines:
+      line=line.strip()
+      if line=="---------------------------":
+        if len(record)==4:
+          records.append(record)
+        record={}
+      elif ":" in line:
+        key,value=line.split(":",1)
+        record[key.strip()]=value.strip()
+    if len(record)==4:
+      records.append(record)
+    for r in records:
+      self.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        (r["Product"], float(r["Price"]), r["Company"], r["Use"]))
+    self.conn.commit()
+    print(f"Imported {len(records)} products")
+    return len(records)
 if __name__ == "__main__":
   obj=MakeupWorld()
   while True:

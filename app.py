@@ -167,41 +167,25 @@ class MakeupWorld:
     else:
       print(f"No product found with that {field.lower()} name")
   def list_product_names(self):
-    try:
-      with open(self.filename,"r",encoding="UTF-8") as f:
-        lines=f.readlines()
-    except FileNotFoundError:
-      print("No file found")
-      return
-    products= [line.strip().replace("Product:", "") for line in lines if line.startswith("Product:")]
-    if products:
+    rows=self.conn.execute("SELECT name FROM products ORDER BY id").fetchall()
+    if rows:
       print("All Product Names")
-      for idx,product in enumerate(products,1):
-        print(f"{idx}.{product}")
+      for idx,(name,) in enumerate(rows,1):
+        print(f"{idx}.{name}")
     else:
       print("No product found")
   def print_all_products(self):
-    try:
-      with open(self.filename,"r",encoding="UTF-8") as f:
-        lines=f.readlines()
-    except FileNotFoundError:
-      print("No file found")
-      return
-    block=[]
-    task_num=1
-    found=False
-    for line in lines:
-      if line.strip()=="---------------------------":
-        if block:
-          print(f"\nTask:{task_num}:")
-          print("".join(block).strip())
-          found=True
-          task_num+=1
-        block=[]
-      else:
-        block.append(line)
-    if not found:
+    rows=self.conn.execute(
+      "SELECT name, price, company, use FROM products ORDER BY id").fetchall()
+    if not rows:
       print("No products found")
+      return
+    for num,(name,price,company,use) in enumerate(rows,1):
+      print(f"\nProduct {num}:")
+      print(f"Product:{name}")
+      print(f"Price:{price}")
+      print(f"Company:{company}")
+      print(f"Use:{use}")
 if __name__ == "__main__":
   obj=MakeupWorld()
   while True:

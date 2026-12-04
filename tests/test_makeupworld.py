@@ -85,3 +85,26 @@ def test_edit_product(makeup_obj, monkeypatch, capsys):
     assert "1800" in content
     assert "Maybelline" in content
     assert "Foundation" not in content
+
+def test_list_product_names(makeup_obj, capsys):
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Lipstick", 1200, "Maybelline", "Makeup"))
+    makeup_obj.conn.commit()
+
+    makeup_obj.list_product_names()
+    captured = capsys.readouterr()
+
+    assert "1.Lipstick" in captured.out
+
+def test_print_all_products(makeup_obj, capsys):
+    makeup_obj.conn.execute(
+        "INSERT INTO products (name, price, company, use) VALUES (?, ?, ?, ?)",
+        ("Lipstick", 1200, "Maybelline", "Makeup"))
+    makeup_obj.conn.commit()
+
+    makeup_obj.print_all_products()
+    captured = capsys.readouterr()
+
+    assert "Lipstick" in captured.out
+    assert "Maybelline" in captured.out

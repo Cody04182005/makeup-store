@@ -1,7 +1,17 @@
 import re
+import sqlite3
 class MakeupWorld:
-  def __init__(self,filename="record.txt"):
+  def __init__(self,filename="record.txt",db_name="makeup.db"):
     self.filename=filename
+    self.db_name=db_name
+    self.conn=sqlite3.connect(self.db_name)
+    self.conn.execute("""CREATE TABLE IF NOT EXISTS products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      price REAL NOT NULL,
+      company TEXT NOT NULL,
+      use TEXT NOT NULL)""")
+    self.conn.commit()
   def create_backup(self):
     import shutil
     backup_file = self.filename.replace(".txt"," backup.txt")
